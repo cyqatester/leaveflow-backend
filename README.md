@@ -64,6 +64,15 @@ All demo accounts use this password: `LeaveFlow123!`
 - `GET /api/auth/me`
 - `PUT /api/auth/password` (Employees and Managers; requires current password)
 
+Password changes require a valid bearer token. Send `currentPassword` and `newPassword` as JSON; the new password must be 8–72 characters. This endpoint is available to employees and managers, not administrators.
+
+```json
+{
+  "currentPassword": "CurrentPassword123!",
+  "newPassword": "NewPassword123!"
+}
+```
+
 ### Employee
 
 - `GET /api/leave/types`
@@ -104,7 +113,7 @@ Departments are stored separately and users reference them by `departmentId`. Fe
 The manager department list is available through `GET /api/manager/departments`. Admin accounts are listed separately through the paginated, searchable `GET /api/admin/admin-users` endpoint. Deleting a user deactivates the account and removes that user's leave balances and submitted leave requests; an administrator cannot deactivate their own account.
 Departments can be created, renamed, and deleted by administrators. Deletion returns a conflict while any user remains assigned to the department. Employee and manager accounts cannot be promoted to administrator; create a separate administrator account instead.
 
-Rename a department with either `PUT` or `PATCH /api/admin/departments/{id}` and a JSON body such as `{"name":"People"}`. If this path returns `NoResourceFoundException`, confirm the request uses `PUT` or `PATCH` and that the backend has been rebuilt and restarted with the latest version.
+Rename a department with `PUT` or `PATCH /api/admin/departments/{id}` and a JSON body such as `{"name":"People"}`. Deletion is rejected while any user is assigned to that department.
 
 Create a user with `POST /api/admin/employees`:
 
@@ -120,7 +129,7 @@ Create a user with `POST /api/admin/employees`:
 }
 ```
 
-Update a user with `PUT /api/admin/employees/{id}` using the same profile fields. The `password` field is optional on updates; omit it to keep the current password. An administrator account cannot be changed to another role.
+Update a user with `PUT /api/admin/employees/{id}` using the same profile fields. The `password` field is optional on updates; omit it to keep the current password. An administrator account cannot be changed to another role, and an employee or manager cannot be promoted to administrator.
 Creating an employee or manager also initializes leave balances: 4 Emergency Leave days, 10 Sick Leave days, and 10 Vacation Leave days. New administrators do not receive these employee leave balances.
 
 ### Pagination, search, and filters
@@ -135,7 +144,7 @@ Request lists (`/api/leave/requests/me`, `/api/manager/requests`, `/api/admin/re
 
 Paginating collection responses changes their former bare-array shape. Consumers should read array items from the page object's `content` field.
 
-Unexpected API errors are logged with server-side details; responses expose a generic error message rather than internal exception details.
+Requests to unknown routes return 404 with a generic resource-not-found response. Confirm the URL and HTTP method if a frontend call returns this response. Unexpected API errors are logged with server-side details; responses expose a generic error message rather than internal exception details.
 
 ## Request examples
 
